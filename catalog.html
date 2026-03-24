@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sighthound Sound — Playlist Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inconsolata:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --mono: 'Inconsolata', monospace;
+    --bg: #314f17;
+    --bg2: #253d11;
+    --ink: #e8e2d6;
+    --ink2: #9c9488;
+    --ink3: #5a5550;
+    --border: rgba(232,226,214,0.10);
+    --border2: rgba(232,226,214,0.18);
+    --accent: #c8a96e;
+    --accent-soft: rgba(200,169,110,0.08);
+  }
+
+  html { background: var(--bg); }
+  body { font-family: var(--mono); color: var(--ink); background: var(--bg); min-height: 100vh; }
+
+  .page { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  /* Masthead */
+  .masthead { border-bottom: 1px solid var(--border); padding-bottom: 1.25rem; margin-bottom: 1.75rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .masthead-left {}
+  .masthead-eyebrow { font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink3); margin-bottom: .3rem; }
+  .masthead-title { font-family: var(--serif); font-size: 38px; font-weight: 300; line-height: 1; color: var(--ink); letter-spacing: .02em; }
+  .masthead-right { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); text-align: right; }
+
+  /* Toolbar */
+  .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 1.1rem; flex-wrap: wrap; }
+  .filter-label { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: var(--ink3); margin-right: 2px; }
+  .chip { background: transparent; border: .5px solid var(--border2); border-radius: 2px; padding: 4px 11px; font-family: var(--mono); font-size: 10px; color: var(--ink2); cursor: pointer; letter-spacing: .04em; transition: all .12s; font-weight: 300; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 400; }
+  .chip-divider { width: .5px; height: 16px; background: var(--border); flex-shrink: 0; }
+  .sort-sel { background: transparent; border: .5px solid var(--border2); border-radius: 2px; padding: 4px 8px; font-family: var(--mono); font-size: 10px; color: var(--ink2); outline: none; cursor: pointer; margin-left: auto; }
+  .sort-sel:focus { border-color: var(--accent); }
+  option { background: var(--bg); }
+
+  /* Count */
+  .count-line { font-size: 9px; color: var(--ink3); letter-spacing: .1em; text-transform: uppercase; margin-bottom: .9rem; }
+
+  /* Grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1px; background: var(--border); border: .5px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .empty { background: var(--bg); padding: 4rem; text-align: center; font-size: 12px; color: var(--ink3); grid-column: 1/-1; font-style: italic; }
+
+  /* Card */
+  .card { background: var(--bg); display: flex; flex-direction: column; cursor: pointer; transition: background .1s; }
+  .card:hover { background: var(--bg2); }
+  .card.expanded { background: var(--bg2); }
+
+  .card-art { width: 100%; aspect-ratio: 1; background: var(--bg2); overflow: hidden; flex-shrink: 0; position: relative; }
+  .card-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-art-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .card-art-placeholder svg { width: 36px; height: 36px; opacity: .15; }
+
+  .card-body { padding: .75rem .85rem .7rem; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
+  .card-title { font-family: var(--serif); font-size: 15px; font-weight: 300; line-height: 1.25; color: var(--ink); }
+  .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .card-host { font-size: 9px; color: var(--ink3); font-weight: 300; }
+  .card-date { font-size: 9px; color: var(--ink3); font-weight: 300; }
+  .card-links { display: flex; gap: 10px; padding-top: .5rem; border-top: .5px solid var(--border); margin-top: auto; }
+  .link-btn { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); text-decoration: none; border-bottom: .5px solid transparent; transition: all .1s; padding-bottom: 1px; }
+  .link-btn:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Tracklist */
+  .tracklist { border-top: .5px solid var(--border); overflow: hidden; max-height: 0; transition: max-height .3s ease; }
+  .tracklist.open { max-height: 500px; }
+  .tracklist-scroll { max-height: 220px; overflow-y: auto; padding: .55rem .85rem .65rem; }
+  .tracklist-scroll::-webkit-scrollbar { width: 3px; }
+  .tracklist-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .track { display: flex; align-items: baseline; gap: 7px; padding: 3px 0; border-bottom: .5px solid var(--border); }
+  .track:last-child { border-bottom: none; }
+  .track-n { font-size: 8px; color: var(--ink3); min-width: 16px; flex-shrink: 0; }
+  .track-info { flex: 1; min-width: 0; }
+  .track-title { font-size: 11px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-artist { font-size: 10px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .tracklist-loading { padding: .75rem .85rem; font-size: 10px; color: var(--ink3); display: flex; align-items: center; gap: 7px; font-style: italic; }
+  .spinner { width: 10px; height: 10px; border: 1.5px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div class="masthead-left">
+      <div class="masthead-eyebrow">Archive</div>
+      <div class="masthead-title">Sighthound FM</div>
+    </div>
+    <div class="masthead-right" id="masthead-count"></div>
+  </div>
+
+  <div class="toolbar">
+    <span class="filter-label">Host</span>
+    <div id="host-chips" style="display:flex;gap:4px;">
+      <button class="chip on" data-host="all">All</button>
+      <button class="chip" data-host="Riley">Riley</button>
+      <button class="chip" data-host="Christian">Christian</button>
+      <button class="chip" data-host="Both">Both</button>
+    </div>
+    <div class="chip-divider"></div>
+    <span class="filter-label">Show</span>
+    <div id="show-chips" style="display:flex;gap:4px;">
+      <button class="chip on" data-show="all">All</button>
+      <button class="chip" data-show="Cinema Club">Cinema Club</button>
+    </div>
+    <div class="chip-divider"></div>
+    <select class="sort-sel" id="sort-sel" onchange="renderGrid()">
+      <option value="newest">Newest first</option>
+      <option value="oldest">Oldest first</option>
+    </select>
+  </div>
+
+  <div class="count-line" id="count-line"></div>
+  <div class="grid" id="grid"></div>
+
+
+</div>
+
+<script>
+  const STORAGE_KEY = 'sighthound-playlists';
+  let PLAYLISTS = [];
+  let activeHost = 'all';
+  let activeShow = 'all';
+  let expandedId = null;
+  let loadingTracks = new Set();
+
+  function loadPlaylists() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) PLAYLISTS = JSON.parse(raw);
+    } catch(e) {}
+  }
+
+  function filtered() {
+    let list = [...PLAYLISTS];
+    if (activeHost !== 'all') {
+      list = list.filter(p => {
+        if (activeHost === 'Both') return p.host === 'Both';
+        return p.host === activeHost || p.host === 'Both';
+      });
+    }
+    if (activeShow === 'Cinema Club') {
+      list = list.filter(p => p.show === 'Cinema Club');
+    } else if (activeShow === 'all' && activeHost === 'all') {
+      // no-op, show everything
+    }
+    const sort = document.getElementById('sort-sel').value;
+    list.sort((a, b) => sort === 'newest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+    return list;
+  }
+
+  function fmtDate(d) {
+    return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function hostLabel(h) { return h === 'Both' ? 'Riley & Christian' : h; }
+
+  function renderGrid() {
+    const list = filtered();
+    const total = PLAYLISTS.length;
+    document.getElementById('masthead-count').textContent = `${total} playlist${total !== 1 ? 's' : ''} archived`;
+    document.getElementById('count-line').textContent = `— showing ${list.length} of ${total}`;
+
+    const grid = document.getElementById('grid');
+    if (!PLAYLISTS.length) {
+      grid.innerHTML = '<div class="empty">No playlists yet.</div>';
+      return;
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty">No playlists match.</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(p => {
+      const isExp = expandedId === p.id;
+      const hasArt = p.art && p.art.trim();
+      const artEl = hasArt
+        ? `<img src="${p.art}" alt="${p.title}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+           <div class="card-art-placeholder" style="display:none;position:absolute;inset:0;">${musicIcon()}</div>`
+        : `<div class="card-art-placeholder">${musicIcon()}</div>`;
+
+      let tracksHtml = '';
+      if (isExp) {
+        if (p.tracks && p.tracks.length) {
+          tracksHtml = `<div class="tracklist open" id="tl-${p.id}">
+            <div class="tracklist-scroll">
+              ${p.tracks.map((t, i) => `
+                <div class="track">
+                  <span class="track-n">${String(i+1).padStart(2,'0')}</span>
+                  <div class="track-info">
+                    <div class="track-title">${t.title}</div>
+                    <div class="track-artist">${t.artist}</div>
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+        } else {
+          tracksHtml = `<div class="tracklist open" id="tl-${p.id}">
+            <div class="tracklist-loading" id="tll-${p.id}">
+              <div class="spinner"></div><span>Loading tracklist…</span>
+            </div>
+          </div>`;
+        }
+      } else {
+        tracksHtml = `<div class="tracklist" id="tl-${p.id}"></div>`;
+      }
+
+      return `<div class="card${isExp ? ' expanded' : ''}" id="card-${p.id}" onclick="toggleExpand('${p.id}')">
+        <div class="card-art">${artEl}</div>
+        <div class="card-body">
+          <div class="card-title">${p.title}</div>
+          <div class="card-meta">
+            <span class="card-host">${hostLabel(p.host)}</span>
+            <span class="card-date">${fmtDate(p.date)}</span>
+          </div>
+          <div class="card-links" onclick="event.stopPropagation()">
+            ${p.spotify ? `<a class="link-btn" href="${p.spotify}" target="_blank">Spotify</a>` : ''}
+            ${p.apple ? `<a class="link-btn" href="${p.apple}" target="_blank">Apple Music</a>` : ''}
+          </div>
+        </div>
+        ${tracksHtml}
+      </div>`;
+    }).join('');
+
+    if (expandedId) {
+      const p = PLAYLISTS.find(x => x.id === expandedId);
+      if (p && (!p.tracks || !p.tracks.length) && !loadingTracks.has(expandedId)) {
+        loadTracks(p);
+      }
+    }
+  }
+
+  function musicIcon() {
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px;opacity:.15"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+  }
+
+  function toggleExpand(id) {
+    expandedId = (expandedId === id) ? null : id;
+    renderGrid();
+  }
+
+  async function loadTracks(p) {
+    loadingTracks.add(p.id);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1500,
+          tools: [{ type: "web_search_20250305", name: "web_search" }],
+          messages: [{
+            role: "user",
+            content: `Search for the Spotify playlist at this URL and return ONLY a JSON array of tracks with no markdown, no explanation, nothing else:\n${p.spotify}\n\nFormat exactly: [{"title":"Track Name","artist":"Artist Name"}]\n\nIf not findable, return: []`
+          }]
+        })
+      });
+      const data = await res.json();
+      const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+      const match = text.match(/\[[\s\S]*?\]/);
+      if (match) {
+        const tracks = JSON.parse(match[0]);
+        p.tracks = tracks;
+        savePlaylists();
+        if (expandedId === p.id) renderGrid();
+      }
+    } catch(e) {
+      const el = document.getElementById(`tll-${p.id}`);
+      if (el) el.innerHTML = '<span style="font-size:10px;color:var(--ink3);font-style:italic">Tracklist unavailable.</span>';
+    }
+    loadingTracks.delete(p.id);
+  }
+
+  function savePlaylists() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(PLAYLISTS)); } catch(e) {}
+  }
+
+  document.querySelectorAll('#host-chips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      activeHost = c.dataset.host;
+      document.querySelectorAll('#host-chips .chip').forEach(x => x.classList.toggle('on', x === c));
+      renderGrid();
+    });
+  });
+
+  document.querySelectorAll('#show-chips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      activeShow = c.dataset.show;
+      document.querySelectorAll('#show-chips .chip').forEach(x => x.classList.toggle('on', x === c));
+      renderGrid();
+    });
+  });
+
+  loadPlaylists();
+  renderGrid();
+
+  // Poll for updates from admin page (same origin)
+  setInterval(() => {
+    const prev = PLAYLISTS.length;
+    loadPlaylists();
+    if (PLAYLISTS.length !== prev) renderGrid();
+  }, 3000);
+</script>
+</body>
+</html>
